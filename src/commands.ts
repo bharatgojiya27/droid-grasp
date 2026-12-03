@@ -10,6 +10,7 @@ import {
   readState,
   requireState,
   resolveRef,
+  refKey,
   flatten,
   findNodeByLocator,
   type BuiltNode,
@@ -39,7 +40,6 @@ function summarizeWindows(result: SnapshotResult) {
     focused: window.focused,
     active: window.active,
     ref: window.ref,
-    node_count: window.node_count,
   }));
 }
 
@@ -65,7 +65,7 @@ function findAcrossWindows(result: SnapshotResult, locator: RefInfo): BuiltNode 
 }
 
 function nodeView(node: BuiltNode, refs: Record<string, RefInfo>) {
-  const key = node.ref_id.slice(node.ref_id.indexOf(":") + 1);
+  const key = refKey(node.ref_id);
   const info = refs[key];
   return {
     ref: node.ref_id,
@@ -74,7 +74,6 @@ function nodeView(node: BuiltNode, refs: Record<string, RefInfo>) {
     resource_id: node.resource_id ?? "",
     value: node.value ?? "",
     bounds: node.bounds,
-    center: node.center,
     actions: node.actions ?? [],
     flags: node.flags ?? [],
     window: info?.window ?? null,
@@ -93,7 +92,7 @@ interface FindQuery {
 }
 
 function matchesQuery(node: BuiltNode, refs: Record<string, RefInfo>, query: FindQuery): boolean {
-  const key = node.ref_id.slice(node.ref_id.indexOf(":") + 1);
+  const key = refKey(node.ref_id);
   const info = refs[key];
   if (!info) return false;
   if (query.clickable && !(info.clickable || info.editable || info.scrollable)) return false;
@@ -117,7 +116,7 @@ function matchesQuery(node: BuiltNode, refs: Record<string, RefInfo>, query: Fin
 function rankMatches(nodes: BuiltNode[], refs: Record<string, RefInfo>, query: FindQuery): BuiltNode[] {
   const hits = nodes.filter((node) => matchesQuery(node, refs, query));
   const exact = hits.filter((node) => {
-    const info = refs[node.ref_id.slice(node.ref_id.indexOf(":") + 1)];
+    const info = refs[refKey(node.ref_id)];
     if (!info) return false;
     if (query.text !== undefined && (info.text === query.text || info.desc === query.text)) return true;
     if (query.id !== undefined) {
@@ -174,13 +173,17 @@ async function cmdStatus(): Promise<CommandResult> {
 
 async function cmdSnapshot(argv: string[]): Promise<CommandResult> {
   const parsed = parseArgs(argv, {
-    booleans: ["interactive", "skeleton", "compressed", "focused", "all-windows", "json", "pretty"],
+    booleans: ["interactive", "skeleton", "compressed", "focused", "all-windows", "json", "pretty", "flat"],
     aliases: { i: "interactive", w: "window" },
   });
   const flags = parsed.flags;
   const compressed = flagBool(flags, "compressed");
   const dump = dev.dumpHierarchy({ windows: !flagBool(flags, "focused"), compressed });
   const windowFlag = flagString(flags, "window");
+  const showFlag = flagString(flags, "show");
+  if (showFlag !== undefined && showFlag !== "name" && showFlag !== "id" && showFlag !== "both") {
+    throw usage(`--show expects name, id, or both, got ${showFlag}`);
+  }
   const result = buildSnapshot(dump.xml, {
     screen: screenString(),
     interactiveOnly: flagBool(flags, "interactive"),
@@ -189,6 +192,7 @@ async function cmdSnapshot(argv: string[]): Promise<CommandResult> {
     includeAllWindows: flagBool(flags, "all-windows"),
     appFilter: flagString(flags, "app"),
     windowIndex: windowFlag !== undefined ? Number(windowFlag) : undefined,
+    show: showFlag as "name" | "id" | "both" | undefined,
   });
 
   const appFilter = flagString(flags, "app");
@@ -208,8 +212,8 @@ async function cmdSnapshot(argv: string[]): Promise<CommandResult> {
 
   writeState(result);
   const focused = result.windows.find((window) => window.focused);
-  const data = {
-    app: result.app,
+  const flat = flagBool(flags, "flat");
+  const data: Record<string, unknown> = {
     package: result.package,
     screen: result.screen,
     rotation: result.rotation,
@@ -220,8 +224,18 @@ async function cmdSnapshot(argv: string[]): Promise<CommandResult> {
     windows: summarizeWindows(result),
     ref_count: result.nodeCount,
     complete: true,
-    tree: result.tree,
   };
+  if (flat) {
+    data.elements = allNodes(result)
+      .filter((node) => node.role !== "window")
+      .map((node) => {
+        const copy = { ...node };
+        delete copy.children;
+        return copy;
+      });
+  } else {
+    data.tree = result.tree;
+  }
   return { command: "snapshot", data };
 }
 
@@ -287,7 +301,7 @@ async function cmdClick(argv: string[]): Promise<CommandResult> {
     y = info.center[1];
   }
   if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) {
-    throw usage("click needs a ref or x y", "example: droid-grasp click @s1abc:e4");
+    throw usage("click needs a ref or x y", "example: droid-grasp click e4");
   }
 
   let action = "click";
@@ -369,7 +383,7 @@ async function cmdSetValue(argv: string[]): Promise<CommandResult> {
     ref = parsed.positional[0];
     text = parsed.positional.slice(1).join(" ");
   }
-  if (!ref) throw usage("set-value needs a ref", "example: droid-grasp set-value @s1abc:e4 hello");
+  if (!ref) throw usage("set-value needs a ref", "example: droid-grasp set-value e4 hello");
   const info = tapRef(ref);
   if (text) dev.inputText(text, flagBool(flags, "force"));
   if (flagBool(flags, "submit")) dev.inputKey("enter");
@@ -730,7 +744,7 @@ Usage: droid-grasp <command> [options]
 
 Observe
   status                         device, root, screen, current app, snapshot age
-  snapshot [-i] [--skeleton] [--root REF] [--app PKG] [--window N]
+  snapshot [-i] [--skeleton] [--root REF] [--app PKG] [--window N] [--show name|id|both] [--flat]
   find --text T | --id ID | --desc D | --class C [--clickable]
   screenshot [-o PATH]            avoid; only if the user explicitly asks
   list-windows [--all-windows]
@@ -738,12 +752,12 @@ Observe
   current-app
 
 Act
-  click @REF | X Y [--double] [--long] [--verify]
+  click REF | X Y [--double] [--long] [--verify]
   type "TEXT" [--ref REF] [--submit] [--force]
-  set-value @REF "TEXT" [--submit]
+  set-value REF "TEXT" [--submit]
   swipe up|down|left|right [--from REF] [--distance N] [--duration MS]
   swipe X1 Y1 X2 Y2 [--duration MS]
-  scroll [@REF] up|down|left|right [--times N]
+  scroll [REF] up|down|left|right [--times N]
   press KEY [--times N]
   launch PKG [--wait] | --activity COMPONENT | --uri URI
 
@@ -823,26 +837,37 @@ export async function runCommand(command: string, argv: string[]): Promise<Comma
 export function prettySnapshot(data: unknown): string {
   const record = data as {
     snapshot_id?: string;
-    app?: string;
+    package?: string;
     screen?: string;
     window_count?: number;
     windows?: Array<{ index: number; title: string; type: string; focused: boolean; package: string }>;
     tree?: BuiltNode;
+    elements?: BuiltNode[];
   };
   const lines: string[] = [];
-  lines.push(`snapshot ${record.snapshot_id ?? ""} app=${record.app ?? ""} screen=${record.screen ?? ""} windows=${record.window_count ?? 0}`);
+  lines.push(
+    `snapshot ${record.snapshot_id ?? ""} package=${record.package ?? ""} screen=${record.screen ?? ""} windows=${record.window_count ?? 0}`,
+  );
   for (const window of record.windows ?? []) {
     lines.push(`window ${window.index} "${window.title}" ${window.type} ${window.focused ? "focused " : ""}${window.package}`);
   }
-  const walk = (node: BuiltNode, depth: number) => {
-    const pad = "  ".repeat(depth);
+  const describe = (node: BuiltNode) => {
     const name = node.name ? ` "${node.name}"` : "";
     const rid = node.resource_id ? ` id=${node.resource_id}` : "";
     const flags = node.flags?.length ? ` [${node.flags.join(",")}]` : "";
     const collapsed = node.child_count ? ` (+${node.child_count})` : "";
-    lines.push(`${pad}${node.ref_id} [${node.role}]${name}${rid} (${node.center[0]},${node.center[1]})${flags}${collapsed}`);
-    for (const child of node.children ?? []) walk(child, depth + 1);
+    const cx = Math.round((node.bounds[0] + node.bounds[2]) / 2);
+    const cy = Math.round((node.bounds[1] + node.bounds[3]) / 2);
+    return `${node.ref_id} [${node.role}]${name}${rid} (${cx},${cy})${flags}${collapsed}`;
   };
-  if (record.tree) walk(record.tree, 0);
+  if (record.elements) {
+    for (const node of record.elements) lines.push(describe(node));
+  } else if (record.tree) {
+    const walk = (node: BuiltNode, depth: number) => {
+      lines.push(`${"  ".repeat(depth)}${describe(node)}`);
+      for (const child of node.children ?? []) walk(child, depth + 1);
+    };
+    walk(record.tree, 0);
+  }
   return lines.join("\n");
 }

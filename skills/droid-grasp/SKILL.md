@@ -22,7 +22,7 @@ If `root` is false, every device command will fail; run from a root shell or gra
 
 ```bash
 droid-grasp snapshot -i                 # 1. observe: interactive + labeled nodes
-droid-grasp click @s1abcde:e7           # 2. act on a ref
+droid-grasp click e7                    # 2. act on a ref
 droid-grasp snapshot -i                 # 3. verify: take a new snapshot
 ```
 
@@ -31,12 +31,11 @@ changed. Always read again.
 
 ## Refs
 
-- A ref looks like `@s1abcde:e7`. The `s...` part is the snapshot id.
+- A ref looks like `e7`; the snapshot's `snapshot_id` scopes it. The long form
+  `@s1abcde:e7` is still accepted.
 - Refs belong to one snapshot. After any action that changes the UI, take a new
   snapshot. Acting on an old ref returns `STALE_REF` (exit 3).
-- A bare `@e7` resolves against the latest snapshot for convenience, but full refs
-  are safer.
-- `snapshot --root @ref` drills into a region from the previous snapshot.
+- `snapshot --root e7` drills into a region from the previous snapshot.
 
 ## Windows, dialogs, split-screen
 
@@ -55,19 +54,24 @@ including permission dialogs and split-screen panes, and marks each with `focuse
 
 | Need | Command |
 |---|---|
-| Read screen | `snapshot [-i] [--skeleton] [--root REF] [--app PKG] [--window N]` |
+| Read screen | `snapshot [-i] [--skeleton] [--root REF] [--app PKG] [--window N] [--show name\|id\|both] [--flat]` |
 | Find | `find --text T`, `--id ID`, `--desc D`, `--class C`, `--clickable` |
-| Tap | `click @REF` or `click X Y`; `--long`, `--double`, `--verify` |
+| Tap | `click REF` or `click X Y`; `--long`, `--double`, `--verify` |
 | Type | `type "text" [--ref REF] [--submit]` |
-| Replace field | `set-value @REF "text"` (taps then types; does not clear) |
+| Replace field | `set-value REF "text"` (taps then types; does not clear) |
 | Swipe | `swipe up\|down\|left\|right [--from REF] [--distance N]` |
-| Scroll | `scroll [@REF] up\|down\|left\|right [--times N]` |
+| Scroll | `scroll [REF] up\|down\|left\|right [--times N]` |
 | Keys | `press back\|home\|recents\|enter\|delete\|tab\|escape\|volume_up\|power` |
 | Apps | `launch PKG [--wait]`, `list-apps`, `current-app`, `list-windows` |
 | Wait | `wait --text T \| --id ID \| --ref REF [--gone] [--timeout S]` |
 | Evidence (avoid) | `screenshot [-o PATH]` — only if the user explicitly asks |
 | Batch | `batch` with JSON on stdin |
 | MCP | `droid-grasp mcp` (stdio) |
+
+`--show` picks element names, resource ids, or both (default `both`). `both` omits
+obfuscated ids such as `0_resource_name_obfuscated`; use `id` to include every id.
+`--flat` returns a flat `elements` list (no nested `tree`), which is usually smaller
+for agents that only need actionable nodes.
 
 ## Safety and limits
 
@@ -102,3 +106,5 @@ different action, not a retry.
 ```
 
 Tools are named `android_snapshot`, `android_click`, `android_type`, and so on.
+`android_snapshot` returns interactive/labeled elements by default; pass `full: true`
+for the full tree and `flat: true` for a flat list. Refs are short (`e7`).

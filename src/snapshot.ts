@@ -36,7 +36,6 @@ export interface BuiltNode {
   resource_id?: string;
   value?: string;
   bounds: Bounds;
-  center: Center;
   actions?: string[];
   flags?: string[];
   window?: number;
@@ -75,6 +74,7 @@ export interface BuildOptions {
   screen?: string;
   interactiveOnly?: boolean;
   skeleton?: boolean;
+  show?: "name" | "id" | "both";
   maxDepth?: number;
   includeAllWindows?: boolean;
   appFilter?: string;
@@ -213,8 +213,6 @@ function actionsOf(info: NodeInfo): string[] {
   if (info.editable) actions.push("SetText");
   if (info.scrollable) actions.push("Scroll", "ScrollForward", "ScrollBackward");
   if (info.checkable) actions.push(info.checked ? "Uncheck" : "Check");
-  if (info.focused) actions.push("ClearFocus");
-  else actions.push("Focus");
   return actions;
 }
 
@@ -261,7 +259,6 @@ function countDescendants(raw: XmlNode): number {
 }
 
 interface BuildCtx {
-  snapshotId: string;
   refs: Record<string, RefInfo>;
   counter: number;
   window: number;
@@ -270,12 +267,28 @@ interface BuildCtx {
 
 function nextRef(ctx: BuildCtx): string {
   ctx.counter += 1;
-  return `@${ctx.snapshotId}:e${ctx.counter}`;
+  return `e${ctx.counter}`;
+}
+
+function isObfuscatedId(rid: string): boolean {
+  return rid.includes("0_resource_name_obfuscated");
+}
+
+export function refKey(ref: string): string {
+  const idx = ref.lastIndexOf(":");
+  const tail = idx >= 0 ? ref.slice(idx + 1) : ref;
+  return tail.replace(/^@/, "");
 }
 
 function visit(raw: XmlNode, depth: number, out: BuiltNode[], ctx: BuildCtx, opts: BuildOptions): void {
   const info = infoOf(raw);
-  const name = info.text || info.desc || (info.interactive ? descendantText(raw, 3) : "");
+  const show = opts.show ?? "both";
+  const ownName = info.text || info.desc;
+  const fallback =
+    !ownName && (info.clickable || info.longClickable || info.editable)
+      ? descendantText(raw, 1).replace(/\s+/g, " ").trim().slice(0, 60)
+      : "";
+  const name = ownName || fallback;
   const collapsed = Boolean(opts.skeleton) && depth >= (opts.maxDepth ?? 2) && !info.interactive;
   const interesting = opts.interactiveOnly
     ? info.interactive || Boolean(info.text || info.desc)
@@ -296,10 +309,11 @@ function visit(raw: XmlNode, depth: number, out: BuiltNode[], ctx: BuildCtx, opt
     role: roleFor(info.cls),
     ref_id: ref,
     bounds: info.bounds,
-    center: info.center,
   };
-  if (name) node.name = name;
-  if (info.rid) node.resource_id = info.rid;
+  if (name && (show === "name" || show === "both")) node.name = name;
+  if (info.rid && (show === "id" || (show === "both" && !isObfuscatedId(info.rid)))) {
+    node.resource_id = info.rid;
+  }
   if (info.editable && info.text) node.value = info.text;
   const actions = actionsOf(info);
   if (actions.length) node.actions = actions;
@@ -309,7 +323,7 @@ function visit(raw: XmlNode, depth: number, out: BuiltNode[], ctx: BuildCtx, opt
   if (collapsed) node.child_count = countDescendants(raw);
   if (children.length) node.children = children;
 
-  ctx.refs[ref.slice(ref.indexOf(":") + 1)] = {
+  ctx.refs[refKey(ref)] = {
     bounds: info.bounds,
     center: info.center,
     role: roleFor(info.cls),
@@ -403,7 +417,6 @@ export function buildSnapshot(xml: string, opts: BuildOptions = {}): SnapshotRes
 
   const refs: Record<string, RefInfo> = {};
   const ctx: BuildCtx = {
-    snapshotId,
     refs,
     counter: 0,
     window: 0,
@@ -418,11 +431,10 @@ export function buildSnapshot(xml: string, opts: BuildOptions = {}): SnapshotRes
       role: "window",
       ref_id: windowRef,
       bounds: window.bounds,
-      center: centerOf(window.bounds),
       window: window.index,
     };
     if (window.title) windowNode.name = window.title;
-    refs[windowRef.slice(windowRef.indexOf(":") + 1)] = {
+    refs[refKey(windowRef)] = {
       bounds: window.bounds,
       center: centerOf(window.bounds),
       role: "window",
@@ -578,7 +590,7 @@ export function resolveRef(ref: string, state: State): { key: string; info: RefI
     if (!info) throw stale(ref);
     return { key, info };
   }
-  throw usage(`invalid ref "${ref}"`, "refs look like @s1abcde:e4");
+  throw usage(`invalid ref "${ref}"`, "refs look like e4 (or @s1abcde:e4)");
 }
 
 export function flatten(node: BuiltNode | null, out: BuiltNode[] = []): BuiltNode[] {
@@ -596,7 +608,7 @@ export function findNodeByLocator(
   let best: BuiltNode | null = null;
   let bestScore = 0;
   for (const node of flatten(tree)) {
-    const key = node.ref_id.slice(node.ref_id.indexOf(":") + 1);
+    const key = refKey(node.ref_id);
     const info = refs[key];
     if (!info) continue;
     let score = 0;

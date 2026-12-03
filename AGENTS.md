@@ -28,7 +28,12 @@ stripping, so there is no build step.
 ## Conventions
 
 - One JSON envelope per command: `{version, ok, command, data|error}`.
-- Refs are snapshot-scoped: `@s<snapshotId>:e<n>`; stale refs exit 3.
+- Refs are short (`e<n>`) and snapshot-scoped; long form `@s<snapshotId>:e<n>` is
+  still accepted. Stale refs exit 3.
+- `snapshot --show both` omits obfuscated resource ids; `--show id` keeps them.
+- `snapshot --flat` returns a flat `elements` list; the default is a nested `tree`.
+- MCP `android_snapshot` defaults to interactive/labeled elements; `full: true` gives
+  the full tree, `flat: true` gives the flat list.
 - Errors carry `error.disposition.retry` (`safe` / `unsafe`).
 - Device access goes through `src/device.ts`; tree building through
   `src/snapshot.ts`. Keep the backend interface clean so an AccessibilityService

@@ -65,7 +65,27 @@ test("builds a single-window snapshot with refs", () => {
   const switchNode = nodes.find((node) => node.role === "switch");
   assert.ok(switchNode);
   assert.equal(switchNode?.flags?.includes("checked"), true);
-  assert.match(switchNode?.ref_id ?? "", /^@stest01:e\d+$/);
+  assert.match(switchNode?.ref_id ?? "", /^e\d+$/);
+});
+
+test("show selects names, ids, or both", () => {
+  const names = buildSnapshot(single, { screen: "1080x2400", snapshotId: "stest07", show: "name" });
+  const nameNodes = flatten(names.tree).filter((node) => node.role !== "window");
+  assert.ok(nameNodes.some((node) => node.name === "Network & internet"));
+  assert.ok(nameNodes.every((node) => node.resource_id === undefined));
+
+  const ids = buildSnapshot(single, { screen: "1080x2400", snapshotId: "stest08", show: "id" });
+  const idNodes = flatten(ids.tree).filter((node) => node.role !== "window");
+  assert.ok(idNodes.some((node) => node.resource_id === "com.android.settings:id/title"));
+  assert.ok(idNodes.every((node) => node.name === undefined));
+
+  const both = buildSnapshot(single, { screen: "1080x2400", snapshotId: "stest09", show: "both" });
+  const bothNodes = flatten(both.tree).filter((node) => node.role !== "window");
+  assert.ok(
+    bothNodes.some(
+      (node) => node.name === "Network & internet" && node.resource_id === "com.android.settings:id/title",
+    ),
+  );
 });
 
 test("multi-window dump includes dialogs and filters system UI", () => {
@@ -109,13 +129,51 @@ test("skeleton collapses regions with child_count", () => {
   assert.equal(root?.children, undefined);
 });
 
-test("refs are snapshot-scoped and stale refs throw", () => {
+test("refs are short and snapshot-scoped; stale refs throw", () => {
   const result = buildSnapshot(windows, { screen: "1080x2400", snapshotId: "stest06" });
   const state = stateFromResult(result);
-  const first = resolveRef(`@stest06:e1`, state);
-  assert.equal(first.info.role, "window");
+  const short = resolveRef("e1", state);
+  assert.equal(short.info.role, "window");
+  assert.equal(resolveRef("@e1", state).key, "e1");
+  assert.equal(resolveRef("@stest06:e1", state).info.role, "window");
   assert.throws(
     () => resolveRef("@sother:e1", state),
     (error: unknown) => error instanceof AppError && error.code === "STALE_REF",
   );
+  assert.throws(
+    () => resolveRef("e999", state),
+    (error: unknown) => error instanceof AppError && error.code === "STALE_REF",
+  );
+});
+
+test("both omits obfuscated resource ids; id keeps them", () => {
+  const xml = single.replace(
+    "com.android.settings:id/title",
+    "com.android.settings:id/0_resource_name_obfuscated",
+  );
+  const both = buildSnapshot(xml, { screen: "1080x2400", snapshotId: "stest10", show: "both" });
+  assert.ok(
+    flatten(both.tree).every(
+      (node) => node.resource_id !== "com.android.settings:id/0_resource_name_obfuscated",
+    ),
+  );
+  const ids = buildSnapshot(xml, { screen: "1080x2400", snapshotId: "stest11", show: "id" });
+  assert.ok(
+    flatten(ids.tree).some(
+      (node) => node.resource_id === "com.android.settings:id/0_resource_name_obfuscated",
+    ),
+  );
+});
+
+test("unlabeled clickable containers get one short descendant label", () => {
+  const xml = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.test" content-desc="" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" checkable="false" checked="false" selected="false" bounds="[0,0][1080,2400]">
+    <node index="0" text="First label" resource-id="" class="android.widget.TextView" package="com.test" content-desc="" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" checkable="false" checked="false" selected="false" bounds="[0,0][540,100]" />
+    <node index="1" text="Second label" resource-id="" class="android.widget.TextView" package="com.test" content-desc="" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" checkable="false" checked="false" selected="false" bounds="[540,0][1080,100]" />
+  </node>
+</hierarchy>`;
+  const result = buildSnapshot(xml, { screen: "1080x2400", snapshotId: "stest12" });
+  const container = flatten(result.tree).find((node) => node.children?.length === 2);
+  assert.equal(container?.name, "First label");
 });

@@ -1,14 +1,16 @@
 # droid-grasp
 
 Android UI automation for agents, on the device itself. It reads the accessibility
-tree with `uiautomator`, returns JSON with a ref for every actionable element, and
-acts with `input`. Root only; no APK, no adb, no wireless debugging.
+tree with `uiautomator`, returns JSON with a short ref (`e7`) for every actionable
+element, and acts with `input`. Root only; no APK, no adb, no wireless debugging.
 
 ```bash
 ./bin/droid-grasp status
 ./bin/droid-grasp snapshot -i --pretty
-./bin/droid-grasp click @s1abcde:e7
+./bin/droid-grasp click e7
 ./bin/droid-grasp snapshot -i
+./bin/droid-grasp snapshot -i --flat
+./bin/droid-grasp snapshot --show name   # or: id, both
 ```
 
 ## Why
@@ -22,6 +24,8 @@ handling, and an MCP server. `droid-grasp` is that front-end.
 `snapshot` dumps with `--windows` by default, so permission dialogs, split-screen
 panes, and popovers are included. Each window carries `package`, `title`, `type`,
 `focused`, and `active`. System UI windows are filtered unless `--all-windows`.
+`--flat` returns a flat `elements` list instead of a nested `tree`; `--show both`
+omits obfuscated resource ids (`--show id` keeps them).
 
 ## Limits
 
@@ -35,6 +39,9 @@ panes, and popovers are included. Each window carries `package`, `title`, `type`
 ```json
 { "mcpServers": { "droid-grasp": { "command": "droid-grasp", "args": ["mcp"] } } }
 ```
+
+MCP `android_snapshot` defaults to interactive/labeled elements; pass `full: true`
+for the full tree and `flat: true` for a flat list.
 
 Or load the guide:
 

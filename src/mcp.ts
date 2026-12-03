@@ -18,11 +18,13 @@ const TOOLS: ToolDefinition[] = [
   {
     name: "android_snapshot",
     description:
-      "Read the Android accessibility tree (all windows by default) as JSON. Every actionable element gets a ref like @s1abc:e4. Take a new snapshot after the UI changes.",
+      "Read the Android accessibility tree as JSON. Interactive/labeled elements by default; every actionable element gets a short ref like e4. Pass full:true for the full tree. Take a new snapshot after the UI changes.",
     inputSchema: {
       type: "object",
       properties: {
-        interactive: { type: "boolean", description: "Only interactive and labeled elements." },
+        interactive: { type: "boolean", description: "Force interactive/labeled elements (default unless full is true)." },
+        full: { type: "boolean", description: "Full tree instead of the interactive/labeled default." },
+        flat: { type: "boolean", description: "Flat element list instead of a nested tree." },
         skeleton: { type: "boolean", description: "Shallow map; drill in with root." },
         compressed: { type: "boolean", description: "Smaller dump, fewer layout nodes." },
         focused: { type: "boolean", description: "Only the focused window (no --windows)." },
@@ -31,6 +33,11 @@ const TOOLS: ToolDefinition[] = [
         window: { type: "number", description: "Return this window index as the tree." },
         root: { type: "string", description: "Ref from a previous snapshot to drill into." },
         max_depth: { type: "number", description: "Skeleton depth (default 2)." },
+        show: {
+          type: "string",
+          enum: ["name", "id", "both"],
+          description: "Show element names, resource ids, or both (default both).",
+        },
       },
       additionalProperties: false,
     },
@@ -229,7 +236,6 @@ function buildCall(name: string, args: Record<string, unknown>): ToolCall {
     case "android_status":
       return { command: "status", argv };
     case "android_snapshot": {
-      bool("interactive");
       bool("skeleton");
       bool("compressed");
       bool("focused");
@@ -238,6 +244,9 @@ function buildCall(name: string, args: Record<string, unknown>): ToolCall {
       str("root");
       num("window");
       num("max_depth");
+      str("show");
+      bool("flat");
+      if (args.full !== true && args.interactive !== false) argv.push("--interactive");
       return { command: "snapshot", argv };
     }
     case "android_find": {
