@@ -1,0 +1,17 @@
+{
+  "name": "android-use",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "On-device computer-use CLI for Android agents. Root, no APK.",
+  "bin": {
+    "android-use": "./bin/android-use"
+  },
+  "scripts": {
+    "start": "node src/cli.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22.6"
+  }
+}

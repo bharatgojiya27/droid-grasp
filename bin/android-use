@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/env bash
+set -euo pipefail
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+DIR="$(cd "$(dirname "$SELF")" && pwd)"
+NODE_BIN="$(command -v node || true)"
+if [ -z "$NODE_BIN" ]; then
+  NODE_BIN=/data/data/com.termux/files/usr/bin/node
+fi
+exec "$NODE_BIN" "$DIR/../src/cli.ts" "$@"
