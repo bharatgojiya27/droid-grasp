@@ -2,7 +2,7 @@
 
 ## Purpose
 
-On-device computer-use CLI for Android agents. Reads the accessibility tree with
+On-device Android UI-automation CLI for AI agents. Reads the accessibility tree with
 `uiautomator` and acts with `input`, returning one JSON envelope per command.
 Designed as the Android counterpart to vercel-labs/agent-desktop: snapshot with
 refs, act on refs, verify, plus an MCP server and a skill.

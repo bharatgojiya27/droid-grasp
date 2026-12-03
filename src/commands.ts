@@ -724,7 +724,7 @@ async function cmdVersion(): Promise<CommandResult> {
   };
 }
 
-const HELP = `android-use ${VERSION} — on-device computer use for Android agents
+const HELP = `android-use ${VERSION} — on-device Android UI automation for agents
 
 Usage: android-use <command> [options]
 

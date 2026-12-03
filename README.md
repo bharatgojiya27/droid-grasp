@@ -1,6 +1,6 @@
 # android-use
 
-Computer use for Android agents, on the device itself. It reads the accessibility
+Android UI automation for agents, on the device itself. It reads the accessibility
 tree with `uiautomator`, returns JSON with a ref for every actionable element, and
 acts with `input`. Root only; no APK, no adb, no wireless debugging.
 

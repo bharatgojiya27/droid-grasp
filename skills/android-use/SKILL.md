@@ -5,7 +5,7 @@ description: Drive the local Android device through its accessibility tree with 
 
 # android-use
 
-`android-use` is a computer-use CLI for the Android device it runs on. It reads the
+`android-use` is an Android UI-automation CLI for the device it runs on. It reads the
 accessibility tree with `uiautomator`, returns JSON, and injects real input with
 `input`. There is no model inside: you run the loop.
 
