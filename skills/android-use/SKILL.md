@@ -1,6 +1,6 @@
 ---
 name: android-use
-description: Drive the local Android device through its accessibility tree with the android-use CLI. Use for on-device GUI tasks: read the screen, tap or type, launch apps, handle dialogs and split-screen, and verify the result. Requires root or an already-granted su.
+description: "Drive the local Android device through its accessibility tree with the android-use CLI. Use for on-device GUI tasks: read the screen, tap or type, launch apps, handle dialogs and split-screen, and verify the result. Requires root or an already-granted su."
 ---
 
 # android-use
