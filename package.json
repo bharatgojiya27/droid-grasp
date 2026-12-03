@@ -1,11 +1,11 @@
 {
-  "name": "android-use",
+  "name": "droid-grasp",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "On-device Android UI-automation CLI for AI agents. Root, no APK.",
   "bin": {
-    "android-use": "./bin/android-use"
+    "droid-grasp": "./bin/droid-grasp"
   },
   "scripts": {
     "start": "node src/cli.ts",

@@ -1,4 +1,4 @@
-# android-use
+# droid-grasp
 
 ## Purpose
 
@@ -15,10 +15,10 @@ default so dialogs and split-screen are visible.
 ## How to run / test
 
 ```bash
-cd ~/WORKSPACE/android-use
-./bin/android-use status
-./bin/android-use snapshot -i --pretty
-./bin/android-use snapshot --json | head -c 400
+cd ~/WORKSPACE/droid-grasp
+./bin/droid-grasp status
+./bin/droid-grasp snapshot -i --pretty
+./bin/droid-grasp snapshot --json | head -c 400
 npm test
 ```
 

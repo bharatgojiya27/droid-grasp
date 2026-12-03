@@ -357,7 +357,7 @@ async function handle(message: Record<string, unknown>): Promise<void> {
       result: {
         protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2024-11-05",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "android-use", version: VERSION },
+        serverInfo: { name: "droid-grasp", version: VERSION },
         instructions:
           "Drive this Android device with the accessibility tree. Call android_snapshot first, act on refs, then snapshot again to verify. Refs are snapshot-scoped; a new snapshot invalidates old refs.",
       },

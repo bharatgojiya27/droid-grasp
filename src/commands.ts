@@ -287,7 +287,7 @@ async function cmdClick(argv: string[]): Promise<CommandResult> {
     y = info.center[1];
   }
   if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) {
-    throw usage("click needs a ref or x y", "example: android-use click @s1abc:e4");
+    throw usage("click needs a ref or x y", "example: droid-grasp click @s1abc:e4");
   }
 
   let action = "click";
@@ -369,7 +369,7 @@ async function cmdSetValue(argv: string[]): Promise<CommandResult> {
     ref = parsed.positional[0];
     text = parsed.positional.slice(1).join(" ");
   }
-  if (!ref) throw usage("set-value needs a ref", "example: android-use set-value @s1abc:e4 hello");
+  if (!ref) throw usage("set-value needs a ref", "example: droid-grasp set-value @s1abc:e4 hello");
   const info = tapRef(ref);
   if (text) dev.inputText(text, flagBool(flags, "force"));
   if (flagBool(flags, "submit")) dev.inputKey("enter");
@@ -512,7 +512,7 @@ async function cmdLaunch(argv: string[]): Promise<CommandResult> {
     dev.openUri(uri);
     return { command: "launch", data: { uri } };
   }
-  if (!pkg) throw usage("launch needs a package", "example: android-use launch com.android.settings");
+  if (!pkg) throw usage("launch needs a package", "example: droid-grasp launch com.android.settings");
   const launched = dev.launchPackage(pkg);
 
   let foreground = false;
@@ -693,14 +693,14 @@ async function cmdBatch(): Promise<CommandResult> {
 async function cmdSkills(argv: string[]): Promise<CommandResult> {
   const parsed = parseArgs(argv, { booleans: ["json"], aliases: {} });
   const sub = parsed.positional[0] ?? "list";
-  const name = parsed.positional[1] ?? "android";
-  const skillPath = join(dev.PROJECT_ROOT, "skills/android-use/SKILL.md");
+  const name = parsed.positional[1] ?? "droid-grasp";
+  const skillPath = join(dev.PROJECT_ROOT, "skills/droid-grasp/SKILL.md");
   if (sub === "list") {
-    return { command: "skills", data: { skills: [{ name: "android", path: skillPath }] } };
+    return { command: "skills", data: { skills: [{ name: "droid-grasp", path: skillPath }] } };
   }
-  if (sub !== "get") throw usage(`unknown skills subcommand "${sub}"`, "use: skills list | skills get android");
-  if (name !== "android" && name !== "all") {
-    throw notFound(`skill "${name}"`, { available: ["android"] });
+  if (sub !== "get") throw usage(`unknown skills subcommand "${sub}"`, "use: skills list | skills get droid-grasp");
+  if (name !== "droid-grasp" && name !== "all") {
+    throw notFound(`skill "${name}"`, { available: ["droid-grasp"] });
   }
   let content: string;
   try {
@@ -708,14 +708,14 @@ async function cmdSkills(argv: string[]): Promise<CommandResult> {
   } catch {
     throw notFound("skill file", { path: skillPath });
   }
-  return { command: "skills", data: { name: "android", path: skillPath, content } };
+  return { command: "skills", data: { name: "droid-grasp", path: skillPath, content } };
 }
 
 async function cmdVersion(): Promise<CommandResult> {
   return {
     command: "version",
     data: {
-      name: "android-use",
+      name: "droid-grasp",
       version: VERSION,
       node: process.version,
       root: dev.IS_ROOT,
@@ -724,9 +724,9 @@ async function cmdVersion(): Promise<CommandResult> {
   };
 }
 
-const HELP = `android-use ${VERSION} — on-device Android UI automation for agents
+const HELP = `droid-grasp ${VERSION} — on-device Android UI automation for agents
 
-Usage: android-use <command> [options]
+Usage: droid-grasp <command> [options]
 
 Observe
   status                         device, root, screen, current app, snapshot age
@@ -753,7 +753,7 @@ Flow
 
 Agent
   mcp                            MCP server over stdio
-  skills get android             the agent guide
+  skills get droid-grasp         the agent guide
   version
 
 Global
@@ -814,9 +814,9 @@ export async function runCommand(command: string, argv: string[]): Promise<Comma
     case "-h":
       return cmdHelp();
     case "mcp":
-      throw unsupported("mcp is served by the CLI entrypoint", "run: android-use mcp");
+      throw unsupported("mcp is served by the CLI entrypoint", "run: droid-grasp mcp");
     default:
-      throw usage(`unknown command "${command}"`, "run `android-use help`");
+      throw usage(`unknown command "${command}"`, "run `droid-grasp help`");
   }
 }
 

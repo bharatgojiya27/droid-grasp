@@ -558,7 +558,7 @@ export function readState(): State | null {
 
 export function requireState(): State {
   const state = readState();
-  if (!state) throw usage("no snapshot yet", "run `android-use snapshot` first");
+  if (!state) throw usage("no snapshot yet", "run `droid-grasp snapshot` first");
   return state;
 }
 

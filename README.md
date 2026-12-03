@@ -1,21 +1,21 @@
-# android-use
+# droid-grasp
 
 Android UI automation for agents, on the device itself. It reads the accessibility
 tree with `uiautomator`, returns JSON with a ref for every actionable element, and
 acts with `input`. Root only; no APK, no adb, no wireless debugging.
 
 ```bash
-./bin/android-use status
-./bin/android-use snapshot -i --pretty
-./bin/android-use click @s1abcde:e7
-./bin/android-use snapshot -i
+./bin/droid-grasp status
+./bin/droid-grasp snapshot -i --pretty
+./bin/droid-grasp click @s1abcde:e7
+./bin/droid-grasp snapshot -i
 ```
 
 ## Why
 
 `uiautomator` and `input` already ship on every Android device. What is missing is
 a workflow: compact JSON, snapshot-scoped refs, stale-ref errors, multi-window
-handling, and an MCP server. `android-use` is that front-end.
+handling, and an MCP server. `droid-grasp` is that front-end.
 
 ## Multi-window
 
@@ -33,13 +33,13 @@ panes, and popovers are included. Each window carries `package`, `title`, `type`
 ## Agent integration
 
 ```json
-{ "mcpServers": { "android-use": { "command": "android-use", "args": ["mcp"] } } }
+{ "mcpServers": { "droid-grasp": { "command": "droid-grasp", "args": ["mcp"] } } }
 ```
 
 Or load the guide:
 
 ```bash
-./bin/android-use skills get android
+./bin/droid-grasp skills get droid-grasp
 ```
 
 ## Test

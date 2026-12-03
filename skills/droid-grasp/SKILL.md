@@ -1,18 +1,18 @@
 ---
-name: android-use
-description: "Drive the local Android device through its accessibility tree with the android-use CLI. Use for on-device GUI tasks: read the screen, tap or type, launch apps, handle dialogs and split-screen, and verify the result. Requires root or an already-granted su."
+name: droid-grasp
+description: "Drive the local Android device through its accessibility tree with the droid-grasp CLI. Use for on-device GUI tasks: read the screen, tap or type, launch apps, handle dialogs and split-screen, and verify the result. Requires root or an already-granted su."
 ---
 
-# android-use
+# droid-grasp
 
-`android-use` is an Android UI-automation CLI for the device it runs on. It reads the
+`droid-grasp` is an Android UI-automation CLI for the device it runs on. It reads the
 accessibility tree with `uiautomator`, returns JSON, and injects real input with
 `input`. There is no model inside: you run the loop.
 
 ## First run
 
 ```bash
-android-use status
+droid-grasp status
 ```
 
 Check `root`, `uiautomator`, `screen`, `awake`, `keyguard`, and `current_app`.
@@ -21,9 +21,9 @@ If `root` is false, every device command will fail; run from a root shell or gra
 ## The loop
 
 ```bash
-android-use snapshot -i                 # 1. observe: interactive + labeled nodes
-android-use click @s1abcde:e7           # 2. act on a ref
-android-use snapshot -i                 # 3. verify: take a new snapshot
+droid-grasp snapshot -i                 # 1. observe: interactive + labeled nodes
+droid-grasp click @s1abcde:e7           # 2. act on a ref
+droid-grasp snapshot -i                 # 3. verify: take a new snapshot
 ```
 
 A successful click only means Android accepted the event. It does not prove the UI
@@ -67,7 +67,7 @@ including permission dialogs and split-screen panes, and marks each with `focuse
 | Wait | `wait --text T \| --id ID \| --ref REF [--gone] [--timeout S]` |
 | Evidence | `screenshot [-o PATH]` |
 | Batch | `batch` with JSON on stdin |
-| MCP | `android-use mcp` (stdio) |
+| MCP | `droid-grasp mcp` (stdio) |
 
 ## Safety and limits
 
@@ -95,7 +95,7 @@ different action, not a retry.
 ```json
 {
   "mcpServers": {
-    "android-use": { "command": "android-use", "args": ["mcp"] }
+    "droid-grasp": { "command": "droid-grasp", "args": ["mcp"] }
   }
 }
 ```
