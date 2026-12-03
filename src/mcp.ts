@@ -180,7 +180,7 @@ const TOOLS: ToolDefinition[] = [
   },
   {
     name: "android_screenshot",
-    description: "Capture a PNG. Prefer the accessibility tree; screenshots are a last resort.",
+    description: "Do not call unless the user explicitly requests it. PNG analysis costs many image tokens; use android_snapshot or android_find instead.",
     inputSchema: {
       type: "object",
       properties: { output: { type: "string" } },

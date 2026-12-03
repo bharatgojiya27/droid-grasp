@@ -27,7 +27,7 @@ panes, and popovers are included. Each window carries `package`, `title`, `type`
 
 - `input text` is ASCII-only.
 - Taps inject real input; do not drive a phone someone is using.
-- Canvas-only UIs have no accessibility tree; use `screenshot`.
+- Canvas-only UIs have no accessibility tree; do not screenshot unless the user explicitly asks (PNG analysis is token-expensive).
 - `set-value` taps and types; it does not clear the field.
 
 ## Agent integration

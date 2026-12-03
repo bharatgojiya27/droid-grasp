@@ -732,7 +732,7 @@ Observe
   status                         device, root, screen, current app, snapshot age
   snapshot [-i] [--skeleton] [--root REF] [--app PKG] [--window N]
   find --text T | --id ID | --desc D | --class C [--clickable]
-  screenshot [-o PATH]
+  screenshot [-o PATH]            avoid; only if the user explicitly asks
   list-windows [--all-windows]
   list-apps [--third-party]
   current-app

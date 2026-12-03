@@ -34,6 +34,7 @@ stripping, so there is no build step.
   `src/snapshot.ts`. Keep the backend interface clean so an AccessibilityService
   backend can be added later.
 - Do not print logs to stdout in `mcp` mode; stdout is the JSON-RPC channel.
+- Never call `screenshot` unless the user explicitly asks. PNG analysis is token-expensive; prefer `snapshot`/`find`.
 
 ## Next steps
 

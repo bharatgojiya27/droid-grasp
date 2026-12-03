@@ -65,24 +65,25 @@ including permission dialogs and split-screen panes, and marks each with `focuse
 | Keys | `press back\|home\|recents\|enter\|delete\|tab\|escape\|volume_up\|power` |
 | Apps | `launch PKG [--wait]`, `list-apps`, `current-app`, `list-windows` |
 | Wait | `wait --text T \| --id ID \| --ref REF [--gone] [--timeout S]` |
-| Evidence | `screenshot [-o PATH]` |
+| Evidence (avoid) | `screenshot [-o PATH]` — only if the user explicitly asks |
 | Batch | `batch` with JSON on stdin |
 | MCP | `droid-grasp mcp` (stdio) |
 
 ## Safety and limits
 
+- **Never call `screenshot` unless the user explicitly asks.** PNG analysis costs many image tokens, time, and reasoning; the accessibility tree is the cheap path. Use `snapshot`/`find` instead.
 - **This injects real input.** Unlike a headless accessibility API, taps and swipes
   go to whatever is on screen. Do not run actions while a human is actively using
   the phone unless they asked for it.
 - `input text` is **ASCII-only**. Non-ASCII returns `UNSUPPORTED`; `--force` tries
   anyway. For Unicode, an AccessibilityService backend is the future path.
 - `snapshot` only sees what apps expose to accessibility. Canvas-only UIs and some
-  games show an empty tree; use `screenshot` then.
+  games show an empty tree; do not screenshot by default — ask the user first.
 - The screen may be off or locked. `status` reports `awake` and `keyguard`; press
   `wakeup` and dismiss the keyguard before acting.
 - `uiautomator` fails if another UiAutomation client is attached (for example a
   running instrumentation test).
-- Screenshots and snapshots contain private screen content. Keep them out of logs.
+- Screenshots and snapshots contain private screen content. Keep them out of logs. Screenshots are also token-expensive; prefer the tree.
 
 ## Retry rules
 
